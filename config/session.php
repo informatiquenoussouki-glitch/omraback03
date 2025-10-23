@@ -156,11 +156,8 @@ return [
     |
     */
 
-<<<<<<< HEAD
 'domain' => env('SESSION_DOMAIN', null),
-=======
     'domain' => env('SESSION_DOMAIN'),
->>>>>>> colleague/main
 
     /*
     |--------------------------------------------------------------------------

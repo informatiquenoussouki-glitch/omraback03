@@ -9,9 +9,16 @@ class IsAdmin
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->user()->role !== 'admin') {
-            return response()->json(['message' => 'Accès refusé'], 403);
+        // 🔹 Vérifie si l'utilisateur est bien connecté
+        if (!$request->user()) {
+            return response()->json(['message' => 'Non authentifié'], 401);
         }
+
+        // 🔹 Vérifie le rôle admin
+        if ($request->user()->role !== 'admin') {
+            return response()->json(['message' => 'Accès refusé - Administrateurs uniquement'], 403);
+        }
+
         return $next($request);
     }
 }

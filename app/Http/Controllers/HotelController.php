@@ -77,27 +77,38 @@ class HotelController extends Controller
     return response()->json($hotel->fresh(['images']));
 }
 
-public function destroy(\App\Models\Hotel $hotel)
+public function destroy($id)
 {
-     // Bloque si l'hôtel est utilisé par AU MOINS une Omra publiée
-    $usedByPublishedOmra = Omra::query()
+    $hotel = \App\Models\Hotel::find($id);
+
+    if (!$hotel) {
+        return response()->json([
+            'message' => "Aucun hôtel trouvé avec l'ID $id."
+        ], 404);
+    }
+
+    // Vérifie s’il est utilisé par une Omra publiée
+    $usedByPublishedOmra = \App\Models\Omra::query()
         ->where(function ($q) use ($hotel) {
             $q->where('makkah_hotel_id', $hotel->id)
               ->orWhere('medina_hotel_id', $hotel->id);
         })
-        ->where('status', Omra::STATUS_PUBLIE) // alias de 'Publier'
+        ->where('status', \App\Models\Omra::STATUS_PUBLIE)
         ->exists();
 
     if ($usedByPublishedOmra) {
         return response()->json([
             'message' => "Impossible de supprimer cet hôtel : il est utilisé par au moins une Omra publiée."
-        ], 409); // 409 Conflict
+        ], 409);
     }
 
-    // Sinon, on peut supprimer
     $hotel->delete();
-    return response()->noContent(); // 204
+
+    return response()->json([
+        'message' => "Hôtel supprimé avec succès."
+    ], 200);
 }
+
 
 public function uploadImages(Request $request, Hotel $hotel)
 {

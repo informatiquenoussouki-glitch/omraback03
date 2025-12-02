@@ -121,6 +121,34 @@ public function destroy($id)
 }
 
     
+
+
+
+public function findByEmail($email)
+{
+    // Recherche d’un utilisateur client avec cet email
+    $user = User::where('email', $email)->where('role', 'client')->first();
+
+    if (!$user) {
+        return response()->json(['exists' => false]);
+    }
+
+    return response()->json([
+        'exists' => true,
+        'user' => [
+            'nom' => $user->nom,
+            'prenom' => $user->prenom,
+            'tel' => $user->tel,
+            'adresse' => $user->adresse,
+        'naissance' => $user->naissance,  
+        ]
+    ]);
 }
+
+
+}
+
+
+
 
 

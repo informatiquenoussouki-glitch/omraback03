@@ -64,4 +64,23 @@ public function scopePublished($q){
 
     public function makkahHotel() { return $this->belongsTo(Hotel::class, 'makkah_hotel_id'); }
     public function medinaHotel() { return $this->belongsTo(Hotel::class, 'medina_hotel_id'); }
+
+
+
+public function reservations()
+{
+    return $this->hasMany(Reservation::class);
 }
+
+
+public function devis()
+{
+    return $this->hasMany(Devis::class);
+}
+
+}
+ 
+
+
+
+

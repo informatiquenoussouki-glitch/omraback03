@@ -21,6 +21,8 @@ class RegisteredUserController extends Controller
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
+         'naissance' => 'required|date', // ✅ le champ important
+
             'tel' => 'nullable|string|max:20',
             'adresse' => 'nullable|string|max:255',
             'code_postal' => 'nullable|string|max:20',
@@ -42,6 +44,7 @@ class RegisteredUserController extends Controller
             'nom' => $validated['nom'],
             'prenom' => $validated['prenom'],
             'email' => $validated['email'],
+           'naissance' => $validated['naissance'], 
             'tel' => $validated['tel'] ?? null, // ✅ ICI IMPORTANT
             'adresse' => $validated['adresse'] ?? null,
             'code_postal' => $validated['code_postal'] ?? null,

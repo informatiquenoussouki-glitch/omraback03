@@ -6,6 +6,7 @@ use App\Models\Omra;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class OmraController extends Controller
 {
@@ -214,4 +215,44 @@ class OmraController extends Controller
         $omra->delete();
         return response()->noContent(); // 204
     }
+
+
+public function filterByDate(Request $request)
+{
+    if (!Auth::check() || Auth::user()->role !== 'admin') {
+        abort(403, 'Accès refusé : réservé à l’administrateur.');
+    }
+
+    $year = $request->get('year');
+    $month = $request->get('month');
+
+    \Log::info('📅 Filtrage des Omras', compact('year', 'month'));
+
+    $query = \App\Models\Omra::query();
+
+    if (!empty($year) && !empty($month)) {
+        // ✅ Début et fin du mois calculés dynamiquement
+        $startOfMonth = sprintf('%04d-%02d-01', $year, $month);
+        $endOfMonth = date('Y-m-t', strtotime($startOfMonth));
+
+        \Log::info('📆 Filtrage entre', [
+            'start' => $startOfMonth,
+            'end' => $endOfMonth
+        ]);
+
+        // ✅ Fonctionne même si `date_start` est un VARCHAR
+        $query->whereBetween('date_start', [$startOfMonth, $endOfMonth]);
+    }
+
+    $omras = $query->orderBy('date_start', 'asc')->get();
+
+    \Log::info('✅ Nombre d\'Omras filtrées', ['count' => $omras->count()]);
+
+    return response()->json($omras);
 }
+
+
+}
+
+
+

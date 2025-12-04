@@ -45,29 +45,34 @@ public static function createFromReservation(\App\Models\Reservation $reservatio
     $user = $reservation->user;
     $omra = $reservation->omra;
 
+    // ✅ On force des valeurs numériques (jamais null)
+    $adultes = (int) ($reservation->adultes ?? 0);
+    $enfants = (int) ($reservation->enfants ?? 0);
+    $bebes   = (int) ($reservation->bebes   ?? 0);
+
     // ✅ Calcul du prix selon le type de chambre
     $prixAdulte = match ($reservation->type_chambre) {
-        'single' => $omra->price_single ?? 0,
-        'double' => $omra->price_double ?? 0,
-        'triple' => $omra->price_triple ?? 0,
+        'single'    => $omra->price_single  ?? 0,
+        'double'    => $omra->price_double  ?? 0,
+        'triple'    => $omra->price_triple  ?? 0,
         'quadruple' => $omra->price_quadruple ?? 0,
-        default => $omra->price_from ?? 0,
+        default     => $omra->price_from    ?? 0,
     };
 
     $prixEnfant = $prixAdulte - 70;
     $prixBebe   = 400;
 
-    // ✅ Calcul total
-    $total = ($prixAdulte * $reservation->adultes)
-           + ($prixEnfant * $reservation->enfants)
-           + ($prixBebe * $reservation->bebes);
+    // ✅ Calcul total avec les variables castées
+    $total = ($prixAdulte * $adultes)
+           + ($prixEnfant * $enfants)
+           + ($prixBebe   * $bebes);
 
     // ✅ Données de l’Omra
-    $dateDepart  = $omra->date_start ?? null;
-    $dateRetour  = $omra->date_end ?? null;
-    $dureeJours  = $omra->duration_days ?? null;
-    $villeDepart = $omra->departure_city ?? 'Non spécifiée';
-    $pension     = $omra->pension ?? 'Non spécifiée';
+    $dateDepart  = $omra->date_start      ?? null;
+    $dateRetour  = $omra->date_end        ?? null;
+    $dureeJours  = $omra->duration_days   ?? null;
+    $villeDepart = $omra->departure_city  ?? 'Non spécifiée';
+    $pension     = $omra->pension         ?? 'Non spécifiée';
     $dateExpiration = now()->addDays(1);
 
     // ✅ Étape 1 — Créer un devis brouillon
@@ -75,8 +80,8 @@ public static function createFromReservation(\App\Models\Reservation $reservatio
 
     $devis = self::create([
         'reservation_id' => $reservation->id,
-        'user_id'        => $user->id ?? null,
-        'omra_id'        => $omra->id ?? null,
+        'user_id'        => $user->id  ?? null,
+        'omra_id'        => $omra->id  ?? null,
         'numero_devis'   => $tempNumero,
         'reference'      => 'TEMP-' . strtoupper(Str::random(6)),
 
@@ -93,40 +98,39 @@ public static function createFromReservation(\App\Models\Reservation $reservatio
 
         'omra_titre'     => $omra->title ?? 'Omra sans titre',
         'ville_depart'   => $villeDepart,
-        'hotel_makkah'   => $omra->makkahHotel->name ?? 'N/A',
-        'hotel_medina'   => $omra->medinaHotel->name ?? 'N/A',
-        'nuit_makkah'    => $omra->makkah_nights ?? 0,
-        'nuit_medina'    => $omra->medina_nights ?? 0,
+        'hotel_makkah'   => $omra->makkahHotel->name  ?? 'N/A',
+        'hotel_medina'   => $omra->medinaHotel->name  ?? 'N/A',
+        'nuit_makkah'    => $omra->makkah_nights      ?? 0,
+        'nuit_medina'    => $omra->medina_nights      ?? 0,
         'pension'        => $pension,
         'date_depart'    => $dateDepart,
         'date_retour'    => $dateRetour,
         'duree_jours'    => $dureeJours,
+
         'type_chambre'   => $reservation->type_chambre,
-        'adultes'        => $reservation->adultes,
-        'enfants'        => $reservation->enfants,
-        'bebes'          => $reservation->bebes,
+        'adultes'        => $adultes,   // ✅ plus les champs bruts
+        'enfants'        => $enfants,   // ✅ jamais NULL
+        'bebes'          => $bebes,     // ✅ jamais NULL
+
         'date_expiration'=> $dateExpiration,
         'date_emission'  => now(),
-'statut' => 'en_attente',
- 
+        'statut'         => 'en_attente',
     ]);
 
     // ✅ Étape 2 — Générer le vrai numéro
     $userId = $user->id ?? 0;
     $today = now()->format('Ymd');
-
     $countToday = self::whereDate('created_at', now()->toDateString())->count();
 
     $numero = sprintf('%d%s%02d', $userId, $today, $countToday + 1);
-    // Exemple : 162025103101
 
-    // ✅ Étape 3 — Générer une référence uniquement LETTRES (A-Z)
+    // ✅ Étape 3 — Référence uniquement lettres
     $letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     $ref = '';
     for ($i = 0; $i < 8; $i++) {
         $ref .= $letters[random_int(0, 25)];
     }
-    $reference = 'DV-' . $ref; // Exemple : DV-AKQJLPTM
+    $reference = 'DV-' . $ref;
 
     // ✅ Étape 4 — Mise à jour
     $devis->update([
@@ -136,6 +140,7 @@ public static function createFromReservation(\App\Models\Reservation $reservatio
 
     return $devis;
 }
+
 
 
 public function getPdfUrlAttribute()

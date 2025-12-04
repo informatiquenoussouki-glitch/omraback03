@@ -18,6 +18,12 @@ use App\Http\Controllers\Api\TestimonialController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Admin\PostAdminController;
 
+
+use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\PaymentController;
+
+use App\Http\Controllers\DevisController;
+
 // ✅ Route de test (tu peux la laisser)
 Route::get('/test', function () {
     return response()->json(['message' => '✅ api.php fonctionne parfaitement']);
@@ -108,4 +114,26 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::put   ('/admin/posts/{id}',         [PostAdminController::class, 'update']);
     Route::delete('/admin/posts/{id}',         [PostAdminController::class, 'destroy']);
     Route::put   ('/admin/posts/{id}/publish', [PostAdminController::class, 'publish']);
+});
+
+
+Route::post('/reservations', [ReservationController::class, 'store']);
+
+Route::post('/checkout', [PaymentController::class, 'checkout']);
+Route::post('/stripe/confirm-payment', [PaymentController::class, 'confirmPayment']);
+
+
+Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+
+    // 🔹 Liste des devis (avec filtres éventuels year/month/type)
+    Route::get('admin/devis', [DevisController::class, 'index']);
+
+    // 🔹 Mise à jour de l'état d'un devis
+    Route::put('admin/devis/{devis}/update-etat', [DevisController::class, 'updateEtat']);
+
+    // 🔹 Suppression d'un devis
+    Route::delete('admin/devis/{id}', [DevisController::class, 'destroy'])->name('admin.devis.destroy');
+
+    Route::get('admin/devis/{id}/pdf', [DevisController::class, 'showPdf']);
+
 });

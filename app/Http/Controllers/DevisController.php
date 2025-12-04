@@ -167,7 +167,7 @@ public function updateEtat(Request $request, $id)
         $devis = Devis::with('reservation')->findOrFail($id);
 
         // 🔹 Mise à jour du devis
-$devis->statut = (string) $etat;   // 🔥 FORÇAGE STRING → évite erreur SQL
+        $devis->statut = (string) $etat;   // 🔥 FORÇAGE STRING → évite erreur SQL
         $devis->save();
 
         // 🔹 Mise à jour de la réservation
@@ -225,6 +225,7 @@ public function destroy($id)
 
         // 🔥 Supprimer la réservation associée si elle existe
         if ($devis->reservation) {
+            
             $devis->reservation->delete();
         }
 

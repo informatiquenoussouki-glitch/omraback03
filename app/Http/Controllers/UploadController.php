@@ -20,3 +20,4 @@ class UploadController extends Controller
         ]);
     }
 }
+

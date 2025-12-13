@@ -6,6 +6,7 @@ use App\Models\Omra;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class OmraController extends Controller
 {
@@ -81,6 +82,8 @@ class OmraController extends Controller
 
             'departure_city' => 'nullable|string|max:120',
             'trip'           => 'nullable|string',
+
+            'places'         => 'nullable|integer|min:0',
         ]);
 
         // Durée calculée (si deux dates)
@@ -166,6 +169,8 @@ class OmraController extends Controller
             'status' => ['sometimes', Rule::in(['Brouillon','Publier','Archiver'])],
             'departure_city' => 'nullable|string|max:120',
             'trip'           => 'nullable|string',
+
+            'places'         => 'nullable|integer|min:0', 
         ]);
 
         // Durée calculée
@@ -209,9 +214,72 @@ class OmraController extends Controller
         return response()->json($omra);
     }
 
-    public function destroy(Omra $omra)
-    {
-        $omra->delete();
-        return response()->noContent(); // 204
+
+
+
+    //////places dispo
+
+    public function destroy(Reservation $reservation)
+{
+    DB::transaction(function () use ($reservation) {
+
+        $omra = $reservation->omra; // il faut que le modèle Reservation ait une relation omra()
+
+        if ($omra && $omra->places !== null) {
+            $nbVoyageurs =
+                (int) ($reservation->adultes  ?? 0) +
+                (int) ($reservation->enfants ?? 0) +
+                (int) ($reservation->bebes   ?? 0);
+
+            $omra->increment('places', $nbVoyageurs);
+        }
+
+        $reservation->delete();
+    });
+
+    return response()->noContent();
+}
+
+
+
+
+
+
+//c'est la fonction que filtrer les omras par dates pour la dashboard 
+
+//api dans api.php ligne 69
+
+public function filterByDate(Request $request)
+{
+    if (!Auth::check() || Auth::user()->role !== 'admin') {
+        abort(403, 'Accès refusé : réservé à l’administrateur.');
     }
+
+    $year = $request->get('year');
+    $month = $request->get('month');
+
+    \Log::info('📅 Filtrage des Omras', compact('year', 'month'));
+
+    $query = \App\Models\Omra::query();
+
+    if (!empty($year) && !empty($month)) {
+        // ✅ Début et fin du mois calculés dynamiquement
+        $startOfMonth = sprintf('%04d-%02d-01', $year, $month);
+        $endOfMonth = date('Y-m-t', strtotime($startOfMonth));
+
+        \Log::info('📆 Filtrage entre', [
+            'start' => $startOfMonth,
+            'end' => $endOfMonth
+        ]);
+
+        // ✅ Fonctionne même si `date_start` est un VARCHAR
+        $query->whereBetween('date_start', [$startOfMonth, $endOfMonth]);
+    }
+
+    $omras = $query->orderBy('date_start', 'asc')->get();
+
+
+    return response()->json($omras);
+}
+    
 }

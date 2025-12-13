@@ -196,4 +196,31 @@ public function destroyImage(Hotel $hotel, HotelImage $image)
     }
 
      
+
+    
+    // c la fonction filterBydate que affiches le shotels filtrer dans la dashboard leur api c dans la ligne 51 
+    public function filterByDate(Request $request)
+    {
+        $year  = $request->query('year');
+        $month = $request->query('month');
+
+        \Log::info("📌 Filtre hôtels :", compact('year', 'month'));
+
+        $query = \App\Models\Hotel::query();
+
+        if (!empty($year) && !empty($month)) {
+
+            $start = sprintf('%04d-%02d-01', $year, $month);
+            $end   = date('Y-m-t', strtotime($start));
+
+            $query->whereBetween('created_at', [$start, $end]);
+        }
+
+        $hotels = $query->orderBy('created_at', 'desc')->get();
+
+        \Log::info("🏨 Hôtels trouvés : " . $hotels->count());
+
+        return response()->json($hotels);
+    }
+
 }

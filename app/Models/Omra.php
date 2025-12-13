@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use App\Models\Reservation;
 
 class Omra extends Model
 {
@@ -21,6 +22,7 @@ class Omra extends Model
     'status',
     'departure_city', 
     'trip',
+    'places',
     ];
 
     protected $casts = [
@@ -31,6 +33,11 @@ class Omra extends Model
         'includes' => 'array',
         'excludes' => 'array',
         'program_days' => 'array',   // ← renvoie un tableau PHP automatiquement
+        'places' => 'integer',
+    ];
+
+    protected $appends = [
+        'remaining_places',
     ];
 
     // Optionnel: constantes utiles
@@ -53,15 +60,45 @@ class Omra extends Model
     }
 
     
-public function scopeFuture($q){
-    return $q->whereDate('date_start', '>=', Carbon::today())
-             ->where('status', '!=', self::STATUS_ARCHIVER);
-}
+    public function scopeFuture($q){
+        return $q->whereDate('date_start', '>=', Carbon::today())
+                ->where('status', '!=', self::STATUS_ARCHIVER);
+    }
 
-public function scopePublished($q){
-    return $q->where('status', self::STATUS_PUBLIE);
-}
+    public function scopePublished($q){
+        return $q->where('status', self::STATUS_PUBLIE);
+    }
 
-    public function makkahHotel() { return $this->belongsTo(Hotel::class, 'makkah_hotel_id'); }
-    public function medinaHotel() { return $this->belongsTo(Hotel::class, 'medina_hotel_id'); }
+    public function makkahHotel() { 
+        return $this->belongsTo(Hotel::class, 'makkah_hotel_id'); 
+    }
+
+    public function medinaHotel() { 
+        return $this->belongsTo(Hotel::class, 'medina_hotel_id'); 
+    }
+
+
+    public function reservations()
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+
+    /** ✅ Accessor : calcule automatiquement les places restantes */
+    public function getRemainingPlacesAttribute(): int
+    {
+        if ($this->places === null) {
+            return 0;
+        }
+
+        $used = $this->reservations()
+            // ->where('status', 'CONFIRMEE') // si tu ajoutes un statut après
+            ->selectRaw('COALESCE(SUM(adultes + enfants + bebes), 0) as total')
+            ->value('total');
+
+        $remaining = (int) $this->places - (int) $used;
+
+        return max(0, $remaining);
+    }
+    
 }

@@ -65,6 +65,9 @@ public function clients()
 
 
 
+
+
+
 public function update(Request $request, $id)
 {
     // 1️⃣ Vérifier si le client existe
@@ -121,6 +124,35 @@ public function destroy($id)
 }
 
     
+
+// c la fonction filter by date pour filtrer dans la dashboard leur api dans la ligne 41
+
+public function filterClientsByDate(Request $request)
+{
+    $year  = $request->get('year');
+    $month = $request->get('month');
+
+ 
+    $query = \App\Models\User::query()
+        ->where('role', 'client');  //  filtre obligatoire uniquement clients
+
+    if (!empty($year) && !empty($month)) {
+        // Début du mois
+        $start = sprintf('%04d-%02d-01', $year, $month);
+        // Fin du mois (t = dernier jour)
+        $end = date('Y-m-t', strtotime($start));
+
+ 
+        $query->whereBetween('created_at', [$start, $end]);
+    }
+
+    $clients = $query->orderBy('created_at', 'desc')->get();
+
+ 
+    return response()->json($clients);
+}
+
+
 }
 
 

@@ -40,7 +40,14 @@ class Reservation extends Model
 
 
     public function devis()
-{
-    return $this->hasOne(Devis::class);
-}
+    {
+        return $this->hasOne(Devis::class);
+    }
+
+    public function testimonialInvitation()
+    {
+        return $this->hasOne(\App\Models\TestimonialInvitation::class);
+    }
+
+
 }
